@@ -59,6 +59,7 @@ OIDNDenoiserImpl::OIDNDenoiserImpl(OIDNDeviceType deviceType,
     if (!mFilter) {
         *errorMsg = "Unable to create OIDN Filter";
         oidnReleaseDevice(mDevice);
+        mDevice = nullptr;  // released: the destructor must not release it again
         return;
     } 
     oidnSetFilter1b(mFilter, "hdr", true);

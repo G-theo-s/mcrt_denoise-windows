@@ -9,6 +9,14 @@
 #include <iostream>
 #include <string.h>
 
+#ifdef _WIN32
+// optixInit() fills g_optixFunctionTable. On Linux this library picks up the table defined in
+// rendering_rt at load time; a Windows DLL must resolve every symbol at link time, so it carries
+// its own (optixInit below fills it).
+#include <optix_function_table_definition.h>
+#include <dlfcn.h>
+#endif
+
 namespace moonray {
 namespace denoiser {
 
@@ -27,6 +35,26 @@ getNVIDIADriverVersion(int* major, int* minor)
     *major = 0;
     *minor = 0;
     bool success = false;
+#ifdef _WIN32
+    // No /sys/module/nvidia on Windows: ask NVML, which ships with the driver (nvml.dll).
+    // nvmlReturn_t is an int enum, NVML_SUCCESS == 0.
+    void* nvml = dlopen("nvml.dll", RTLD_NOW);
+    if (nvml != NULL) {
+        typedef int (*NvmlInitFn)();
+        typedef int (*NvmlDriverVersionFn)(char*, unsigned int);
+        const NvmlInitFn nvmlInit = reinterpret_cast<NvmlInitFn>(dlsym(nvml, "nvmlInit_v2"));
+        const NvmlDriverVersionFn nvmlDriverVersion =
+            reinterpret_cast<NvmlDriverVersionFn>(dlsym(nvml, "nvmlSystemGetDriverVersion"));
+        const NvmlInitFn nvmlShutdown = reinterpret_cast<NvmlInitFn>(dlsym(nvml, "nvmlShutdown"));
+        if (nvmlInit && nvmlDriverVersion && nvmlShutdown && nvmlInit() == 0) {
+            char version[96] = {0};
+            success = nvmlDriverVersion(version, sizeof(version)) == 0 &&
+                      sscanf(version, "%d.%d", major, minor) == 2;
+            nvmlShutdown();
+        }
+        dlclose(nvml);
+    }
+#else
     FILE *fp = fopen("/sys/module/nvidia/version", "r");
     if (fp != NULL) {
         if (fscanf(fp, "%d.%d", major, minor) == 2) {
@@ -34,6 +62,7 @@ getNVIDIADriverVersion(int* major, int* minor)
         }
         fclose(fp);
     }
+#endif
     return success;
 }
 

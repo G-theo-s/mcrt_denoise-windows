@@ -31,12 +31,14 @@ public:
 
 private:
     OIDNDeviceType mDeviceType;
-    OIDNDevice mDevice;
-    OIDNFilter mFilter;
-    OIDNBuffer mInputBeauty3;
-    OIDNBuffer mInputAlbedo3;
-    OIDNBuffer mInputNormals3;
-    OIDNBuffer mOutput3; 
+    // null until created: the constructor can return early (no device / filter) and the
+    // destructor releases whatever exists
+    OIDNDevice mDevice = nullptr;
+    OIDNFilter mFilter = nullptr;
+    OIDNBuffer mInputBeauty3 = nullptr;
+    OIDNBuffer mInputAlbedo3 = nullptr;
+    OIDNBuffer mInputNormals3 = nullptr;
+    OIDNBuffer mOutput3 = nullptr;
 };
 
 } // namespace denoiser
