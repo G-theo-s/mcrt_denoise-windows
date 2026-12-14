@@ -15,6 +15,7 @@
 // its own (optixInit below fills it).
 #include <optix_function_table_definition.h>
 #include <dlfcn.h>
+#include <winport_win32.h>
 #endif
 
 namespace moonray {
@@ -36,9 +37,9 @@ getNVIDIADriverVersion(int* major, int* minor)
     *minor = 0;
     bool success = false;
 #ifdef _WIN32
-    // No /sys/module/nvidia on Windows: ask NVML, which ships with the driver (nvml.dll).
+    // No /sys/module/nvidia on Windows: ask NVML, which the driver installs (System32\nvml.dll).
     // nvmlReturn_t is an int enum, NVML_SUCCESS == 0.
-    void* nvml = dlopen("nvml.dll", RTLD_NOW);
+    HMODULE nvml = LoadLibraryExA("nvml.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (nvml != NULL) {
         typedef int (*NvmlInitFn)();
         typedef int (*NvmlDriverVersionFn)(char*, unsigned int);
